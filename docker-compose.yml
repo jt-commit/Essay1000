@@ -1,0 +1,47 @@
+services:
+  app:
+    build: .
+    container_name: essay1000-app
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-essay1000}
+      DB_USERNAME: ${DB_USERNAME:-essay_user}
+      DB_PASSWORD: ${DB_PASSWORD:-secret}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - essay1000-net
+
+  db:
+    image: mysql:8.0
+    container_name: essay1000-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-essay1000}
+      MYSQL_USER: ${DB_USERNAME:-essay_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootsecret}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - essay1000-net
+
+volumes:
+  mysql_data:
+
+networks:
+  essay1000-net:
+    driver: bridge
